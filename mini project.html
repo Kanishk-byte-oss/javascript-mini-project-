@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Simple JS Shopping Cart</title>
+        <style>
+            /* Minimal CSS just to separate the lists*/
+            body {
+                font-family: sans-serif;
+                padding: 20px;
+            }
+            .container {
+                display: flex;
+                gap: 50px;
+            }
+            .box {
+                border: 1px solid #ccc;
+                padding: 20px;
+                width: 45%;
+            }
+            button {
+                cursor: pointer;
+                margin-left: 10px;
+            }
+            .total-section {
+                margin-top: 20px;
+                font-weight: bold;
+                border-top: 2px solid #000;
+                padding-top: 10px;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>🛒 JS Mini Project: Smart Cart</h1>
+
+        <div class="container">
+            <div class="box">
+                <h2>1. Available Products</h2>
+                <ul id="product-list"></ul>
+            </div>
+
+            <div class="box" style="background-color: #f9f9f9">
+                <h2>2. Your Cart</h2>
+                <ul id="cart-list">
+                    <li>Cart is empty</li>
+                </ul>
+
+                <div class="total-section">
+                    <p>Subtotal: $<span id="subtotal">0</span></p>
+                    <p>
+                        Discount (10% over $100): $<span id="discount">0</span>
+                    </p>
+                    <p>TOTAL: $<span id="total">0</span></p>
+                </div>
+
+                <br />
+                <button onclick="checkout()">
+                    Checkout (Save to LocalStorage)
+                </button>
+            </div>
+        </div>
+
+        <script>
+            // --- DATA ---
+            const products = [
+                { id: 1, name: "Laptop", price: 800 },
+                { id: 2, name: "Headphones", price: 50 },
+                { id: 3, name: "Mouse", price: 20 },
+                { id: 4, name: "Keyboard", price: 60 },
+            ];
+
+            // --- STATE (The Cart Array) ---
+            let cart = [];
+
+            // --- INITIALIZATION ---
+            // Display products immediately when page loads
+            const productList = document.getElementById("product-list");
+
+            products.forEach((product) => {
+                const li = document.createElement("li");
+                li.innerHTML = `
+                <strong>${product.name}</strong> - $${product.price}
+                <button onclick="addToCart(${product.id})">Add</button>
+            `;
+                productList.appendChild(li);
+            });
+
+            // --- CORE FUNCTIONS ---
+
+            // 1. Array Mutation (Adding)
+            function addToCart(productId) {
+                // Find the product object based on ID
+                const foundProduct = products.find((p) => p.id === productId);
+
+                // Push it to the cart array
+                cart.push(foundProduct);
+
+                // Update the screen
+                updateCartUI();
+            }
+
+            // 2. Array Mutation (Removing specific item)
+            function removeFromCart(index) {
+                // Remove 1 item at the specific index
+                cart.splice(index, 1);
+
+                // Update the screen
+                updateCartUI();
+            }
+
+            // 3. UI Updates & Math Logic
+            function updateCartUI() {
+                const cartList = document.getElementById("cart-list");
+                cartList.innerHTML = ""; // Clear current list
+
+                // Render Cart Items
+                cart.forEach((item, index) => {
+                    const li = document.createElement("li");
+                    li.innerHTML = `
+                    ${item.name} - $${item.price}
+                    <button onclick="removeFromCart(${index})" style="color:red;">x</button>
+                `;
+                    cartList.appendChild(li);
+                });
+
+                if (cart.length === 0)
+                    cartList.innerHTML = "<li>Cart is empty</li>";
+
+                calculateTotals();
+            }
+
+            // 4. Math Logic (Totals & Discounts)
+            function calculateTotals() {
+                // Simple Math: Summing up the array
+                let subtotal = 0;
+                for (let i = 0; i < cart.length; i++) {
+                    subtotal += cart[i].price;
+                }
+
+                // Simple Logic: If spend > 100, give 10% discount
+                let discount = 0;
+                if (subtotal > 100) {
+                    discount = subtotal * 0.1;
+                }
+
+                let finalTotal = subtotal - discount;
+
+                // Update HTML
+                document.getElementById("subtotal").innerText = subtotal;
+                document.getElementById("discount").innerText =
+                    discount.toFixed(2); // Rounds to 2 decimals
+                document.getElementById("total").innerText =
+                    finalTotal.toFixed(2);
+            }
+
+            // 5. LocalStorage (Checkout)
+            function checkout() {
+                if (cart.length === 0) {
+                    alert("Cart is empty!");
+                    return;
+                }
+
+                // Create Order Object
+                const orderData = {
+                    date: new Date().toISOString(),
+                    items: cart,
+                    total: document.getElementById("total").innerText,
+                };
+
+                // Save to LocalStorage
+                // We get existing orders first, or make a new empty array
+                let savedOrders =
+                    JSON.parse(localStorage.getItem("shopping_orders")) || [];
+                savedOrders.push(orderData);
+
+                localStorage.setItem(
+                    "shopping_orders",
+                    JSON.stringify(savedOrders),
+                );
+
+                alert("Order placed and saved to LocalStorage!");
+
+                // Reset
+                cart = [];
+                updateCartUI();
+            }
+        </script>
+    </body>
+</html>
